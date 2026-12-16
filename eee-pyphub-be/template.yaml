@@ -1,0 +1,92 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: EEE Past Year Paper Hub API (FastAPI on Lambda)
+
+# One parameter per backend env var (see .env.example / app/config.py).
+Parameters:
+  DatabaseUrl:
+    Type: String
+    NoEcho: true
+  AllowedEmailDomain:
+    Type: String
+    Default: e.ntu.edu.sg
+  AppJwtSecret:
+    Type: String
+    NoEcho: true
+  AppJwtTtl:
+    Type: String
+    Default: "604800"   # 7 days
+  OtpTtl:
+    Type: String
+    Default: "600"      # 10 minutes
+  RegistrationTokenTtl:
+    Type: String
+    Default: "900"      # 15 minutes
+  ResendApiKey:
+    Type: String
+    NoEcho: true
+  ResendFromEmail:
+    Type: String
+    Description: Verified sender address in Resend, e.g. noreply@yourdomain.com
+  R2AccountId:
+    Type: String
+  R2AccessKeyId:
+    Type: String
+    NoEcho: true
+  R2SecretAccessKey:
+    Type: String
+    NoEcho: true
+  R2Bucket:
+    Type: String
+  MaxUploadBytes:
+    Type: String
+    Default: "7340032"  # 7 MB
+  FrontendOrigins:
+    Type: String
+    Default: http://localhost:3000
+    Description: Comma-separated list of allowed CORS origins (the deployed Next.js URL)
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: python3.12
+
+Resources:
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: app.main.handler
+      Environment:
+        Variables:
+          DATABASE_URL: !Ref DatabaseUrl
+          ALLOWED_EMAIL_DOMAIN: !Ref AllowedEmailDomain
+          APP_JWT_SECRET: !Ref AppJwtSecret
+          APP_JWT_TTL: !Ref AppJwtTtl
+          OTP_TTL: !Ref OtpTtl
+          REGISTRATION_TOKEN_TTL: !Ref RegistrationTokenTtl
+          RESEND_API_KEY: !Ref ResendApiKey
+          RESEND_FROM_EMAIL: !Ref ResendFromEmail
+          R2_ACCOUNT_ID: !Ref R2AccountId
+          R2_ACCESS_KEY_ID: !Ref R2AccessKeyId
+          R2_SECRET_ACCESS_KEY: !Ref R2SecretAccessKey
+          R2_BUCKET: !Ref R2Bucket
+          MAX_UPLOAD_BYTES: !Ref MaxUploadBytes
+          FRONTEND_ORIGINS: !Ref FrontendOrigins
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+        Root:
+          Type: HttpApi
+          Properties:
+            Path: /
+            Method: ANY
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base URL for the deployed API (set as NEXT_PUBLIC_API_BASE_URL)
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
