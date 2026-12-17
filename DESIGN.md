@@ -126,14 +126,14 @@ that the app trusts **its own** session token. Full spec:
 2. Student enters the code. `POST /auth/otp/verify` allows **5 attempts** per
    code, compares hashes in constant time, and deletes the code on success.
    - Existing user → returns a **session JWT** (HS256, signed with
-     `APP_JWT_SECRET`, `sub = user_id`, 7-day expiry).
+     `APP_JWT_SECRET`, `sub = user_id`, 30-day expiry).
    - New user → returns a short-lived (15 min) **registration token**
      (`sub = email`, `type = registration`).
 3. New users submit name, course and year of study with the registration token to
    `POST /auth/register`, which creates the user and returns a session JWT.
    (Idempotent: a double-submit returns a session for the existing account.)
 4. Frontend stores the session token in the `pyphub_session` cookie
-   (`SameSite=Strict`, `Secure` on HTTPS, 7 days) and sends it as
+   (`SameSite=Strict`, `Secure` on HTTPS, 30 days) and sends it as
    `Authorization: Bearer <jwt>` on every API call. The cookie is deliberately
    **not HttpOnly** so client JS can attach the header; the Next.js middleware only
    checks that it exists, and the backend does the real validation.
@@ -223,7 +223,7 @@ resources running (NAT Gateway, RDS, Fargate). This design has none.
 - `DATABASE_URL` — Neon **pooled** connection string (`...-pooler...`)
 - `ALLOWED_EMAIL_DOMAIN` — `e.ntu.edu.sg`
 - `APP_JWT_SECRET` — backend-only secret used to sign our session tokens
-- `APP_JWT_TTL` — `604800` (7 days)
+- `APP_JWT_TTL` — `2592000` (30 days)
 - `OTP_TTL` — `600` (10 min)
 - `REGISTRATION_TOKEN_TTL` — `900` (15 min)
 - `RESEND_API_KEY`, `RESEND_FROM_EMAIL` — email delivery for OTP codes

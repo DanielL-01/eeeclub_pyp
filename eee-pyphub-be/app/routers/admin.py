@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_admin
 from app.config import get_settings
 from app.db import get_db
-from app.models import Comment, Course, Paper, PaperTag, Tag, User
+from app.models import Comment, Contribution, Correction, Course, Paper, PaperTag, Tag, User
 from app.r2 import presign_put, r2_delete
 from app.schemas import (
     AdminPaperOut,
@@ -35,6 +35,8 @@ def admin_stats(
         total_courses=db.query(func.count(Course.id)).scalar() or 0,
         total_papers=db.query(func.count(Paper.id)).scalar() or 0,
         total_comments=db.query(func.count(Comment.id)).filter(Comment.is_deleted == False).scalar() or 0,  # noqa: E712
+        open_corrections=db.query(func.count(Correction.id)).filter(Correction.status == "open").scalar() or 0,
+        pending_contributions=db.query(func.count(Contribution.id)).filter(Contribution.status == "pending").scalar() or 0,
     )
 
 
@@ -163,8 +165,19 @@ def delete_paper(
     if paper is None:
         raise HTTPException(404, "Paper not found")
     r2_key = paper.r2_key
+    # Correction rows go with the paper (ON DELETE CASCADE); their photos need removing from R2 too.
+    photo_keys = [
+        k for (k,) in db.query(Correction.attachment_key)
+        .filter(Correction.paper_id == paper_id, Correction.attachment_key.isnot(None))
+        .all()
+    ]
     db.delete(paper)
     db.commit()
+    for key in photo_keys:
+        try:
+            r2_delete(key)
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger(__name__).warning("R2 delete failed for %s: %s", key, exc)
     # Delete the file from R2 after the DB commit so the DB is always consistent.
     # If R2 deletion fails the object becomes orphaned — acceptable; log and continue.
     try:

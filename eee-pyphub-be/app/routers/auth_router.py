@@ -91,7 +91,7 @@ def request_otp(payload: OtpRequestIn, db: Session = Depends(get_db)):
 def verify_otp(payload: OtpVerifyIn, db: Session = Depends(get_db)):
     """Verify the OTP code.
 
-    Returns a 7-day session token for existing users, or a 15-min registration
+    Returns a 30-day session token for existing users, or a 15-min registration
     token for new users (to be exchanged at POST /auth/register after profile
     completion).
     """

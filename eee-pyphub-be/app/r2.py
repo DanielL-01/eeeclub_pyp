@@ -31,14 +31,14 @@ def _client():
     return _s3
 
 
-def presign_put(key: str) -> str:
-    """URL the admin's browser PUTs the PDF to. Enforces content-type."""
+def presign_put(key: str, content_type: str = "application/pdf") -> str:
+    """URL the browser PUTs a file to. Enforces content-type (PDF by default)."""
     return _client().generate_presigned_url(
         "put_object",
         Params={
             "Bucket": settings.r2_bucket,
             "Key": key,
-            "ContentType": "application/pdf",
+            "ContentType": content_type,
         },
         ExpiresIn=settings.presigned_put_ttl,
     )
@@ -62,5 +62,14 @@ def presign_get(key: str, filename: str | None = None) -> str:
             "ResponseContentType": "application/pdf",
             "ResponseContentDisposition": disposition,
         },
+        ExpiresIn=settings.presigned_get_ttl,
+    )
+
+
+def presign_get_attachment(key: str) -> str:
+    """Short-lived URL for a correction photo. Content-Type is whatever was uploaded."""
+    return _client().generate_presigned_url(
+        "get_object",
+        Params={"Bucket": settings.r2_bucket, "Key": key, "ResponseContentDisposition": "inline"},
         ExpiresIn=settings.presigned_get_ttl,
     )

@@ -10,7 +10,7 @@
  */
 
 const COOKIE_NAME = "pyphub_session";
-const MAX_AGE = 7 * 24 * 60 * 60; // 7 days in seconds
+const MAX_AGE = 30 * 24 * 60 * 60; // 30 days in seconds (matches APP_JWT_TTL)
 
 /** Read the session token from the cookie jar. Returns null if absent. */
 export function getToken(): string | null {
@@ -21,7 +21,7 @@ export function getToken(): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-/** Persist the session token as a browser cookie (7 days, SameSite=Strict).
+/** Persist the session token as a browser cookie (30 days, SameSite=Strict).
  *  The Secure flag is added automatically on HTTPS (i.e. production). */
 export function setSession(token: string): void {
   const secure =

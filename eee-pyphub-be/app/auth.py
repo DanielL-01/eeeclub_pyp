@@ -1,7 +1,7 @@
 """Authentication helpers.
 
 Identity is verified once at POST /auth/otp/verify (email OTP challenge). After
-that the app uses its own session JWT (HS256, APP_JWT_SECRET, sub=user_id, 7 days).
+that the app uses its own session JWT (HS256, APP_JWT_SECRET, sub=user_id, 30 days).
 New users also receive a short-lived registration JWT (sub=email, type=registration)
 that gates profile completion at POST /auth/register.
 
@@ -24,7 +24,7 @@ settings = get_settings()
 
 
 # ---------------------------------------------------------------------------
-# Session token (sub = user_id, 7 days)
+# Session token (sub = user_id, 30 days)
 # ---------------------------------------------------------------------------
 
 def mint_session_token(user_id: str) -> str:

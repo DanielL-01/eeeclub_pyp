@@ -5,7 +5,7 @@ from mangum import Mangum
 from app.auth import current_user
 from app.config import get_settings
 from app.models import User
-from app.routers import admin, auth_router, comments, courses, papers
+from app.routers import admin, admin_courses, auth_router, comments, contributions, corrections, courses, papers
 from app.schemas import UserOut
 
 settings = get_settings()
@@ -22,9 +22,13 @@ app.add_middleware(
 
 app.include_router(auth_router.router)
 app.include_router(courses.router)
+app.include_router(courses.materials_router)
 app.include_router(papers.router)
 app.include_router(comments.router)
+app.include_router(corrections.router)
+app.include_router(contributions.router)
 app.include_router(admin.router)
+app.include_router(admin_courses.router)
 
 
 @app.get("/health")

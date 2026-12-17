@@ -19,6 +19,8 @@ export function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     // Protect everything except /login, static assets, and Next.js internals.
-    "/((?!login|_next/static|_next/image|favicon.ico).*)",
+    // Files served from public/ (logo, pdf worker) must stay reachable without a
+    // session, otherwise next/image's server-side fetch gets redirected to /login.
+    "/((?!login|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|mjs)$).*)",
   ],
 };

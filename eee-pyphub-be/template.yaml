@@ -15,7 +15,7 @@ Parameters:
     NoEcho: true
   AppJwtTtl:
     Type: String
-    Default: "604800"   # 7 days
+    Default: "2592000"   # 30 days
   OtpTtl:
     Type: String
     Default: "600"      # 10 minutes

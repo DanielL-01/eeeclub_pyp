@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # Our own session token (HS256, signed with this secret)
     app_jwt_secret: str          # backend-only secret; generate with: python -c "import secrets;print(secrets.token_hex(32))"
-    app_jwt_ttl: int = 7 * 24 * 3600   # 7 days
+    app_jwt_ttl: int = 30 * 24 * 3600   # 30 days
 
     # OTP settings
     otp_ttl: int = 600           # seconds until an OTP expires (default 10 min)
