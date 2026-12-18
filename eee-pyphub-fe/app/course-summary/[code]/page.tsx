@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import type { CourseDetail, CourseRelation, CrashCourse, CrashMaterial } from "@/lib/types";
 import { Breadcrumbs, CircuitDivider, Container, CourseCode, EmptyState, Eyebrow } from "@/app/components/brand";
 import { Button } from "@/components/ui/button";
+import { PinCourseButton } from "@/app/components/pin-button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const focusRing =
@@ -80,8 +81,6 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
 
   const year = yearFromCode(code);
   const pypHref = `/courses/${encodeURIComponent(code)}`;
-  const hasRequirements =
-    course && (course.prerequisites.length || course.corequisites.length || course.exclusives.length || course.prereq_note);
 
   return (
     <>
@@ -100,7 +99,6 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
               <div className="mt-4 flex flex-wrap gap-2">
                 {course ? (
                   <>
-                    {course.au != null && <Chip strong>{course.au} AU</Chip>}
                     {course.semesters_offered.length > 0 && <Chip>Offered {semestersLabel(course.semesters_offered)}</Chip>}
                     {year && <Chip>Year {year}</Chip>}
                   </>
@@ -109,11 +107,21 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
                 )}
               </div>
             </div>
-            <Button asChild className="h-12 shrink-0 px-5 text-[15px] shadow-[0_12px_28px_-12px_rgba(77,143,214,0.7)]">
-              <Link href={pypHref}>
-                Past year papers{course ? ` (${course.paper_count})` : ""} <ArrowRight />
-              </Link>
-            </Button>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              {course && (
+                <PinCourseButton
+                  code={course.code}
+                  pinned={course.pinned}
+                  onChange={(v) => setCourse((c) => c && { ...c, pinned: v })}
+                  className="h-12"
+                />
+              )}
+              <Button asChild className="h-12 px-5 text-[15px] shadow-[0_12px_28px_-12px_rgba(77,143,214,0.7)]">
+                <Link href={pypHref}>
+                  Past year papers{course ? ` (${course.paper_count})` : ""} <ArrowRight />
+                </Link>
+              </Button>
+            </div>
           </div>
         </Container>
       </header>
@@ -135,10 +143,10 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
             <Skeleton className="h-48 rounded-2xl" />
           </div>
         ) : course ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-            {/* ── Main column ─────────────────────────────────────────── */}
-            <div className="min-w-0 space-y-6">
-              <section aria-labelledby="about" className="rounded-2xl border bg-card p-6 md:p-7">
+          <div className="space-y-6">
+            {/* ── Row 1: About + Requirements, same height ─────────────── */}
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <section aria-labelledby="about" className="min-w-0 rounded-2xl border bg-card p-6 md:p-7">
                 <Eyebrow as="h2" id="about">
                   About this course
                 </Eyebrow>
@@ -148,19 +156,6 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
                   <p className="mt-4 text-[15px] text-muted-foreground">
                     No summary yet. EEE Club admins will add one soon.
                   </p>
-                )}
-
-                {course.topics.length > 0 && (
-                  <div className="mt-6">
-                    <h3 className="text-[15px] font-bold text-heading">Topics covered</h3>
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {course.topics.map((t) => (
-                        <li key={t} className="rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-secondary-foreground">
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
                 )}
 
                 {course.assessment && (
@@ -174,7 +169,38 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
                 )}
               </section>
 
-              <section aria-labelledby="crash">
+              <section aria-labelledby="req" className="flex flex-col rounded-2xl border bg-card p-6">
+                <h2 id="req" className="text-lg font-extrabold tracking-[-0.02em] text-heading">
+                  Requirements
+                </h2>
+
+                <div className="mt-4 flex items-baseline justify-between gap-3 rounded-xl bg-muted px-4 py-3">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-link">Academic units</span>
+                  <span className="text-heading">
+                    {course.au != null ? (
+                      <>
+                        <span className="text-2xl font-extrabold tracking-[-0.02em]">{course.au}</span>
+                        <span className="ml-1 text-sm font-semibold text-muted-foreground">AU</span>
+                      </>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">Not listed</span>
+                    )}
+                  </span>
+                </div>
+
+                <div className="mt-5 space-y-5">
+                  <div>
+                    <RelationGroup label="Prerequisites" items={course.prerequisites} empty="None listed" />
+                    {course.prereq_note && <p className="mt-2 text-sm text-muted-foreground">{course.prereq_note}</p>}
+                  </div>
+                  <RelationGroup label="Prerequisite for" items={course.required_for} empty="Not a prerequisite for any course on PYP Hub" />
+                </div>
+              </section>
+            </div>
+
+            {/* ── Row 2: Crash courses + past papers card ─────────────── */}
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+              <section aria-labelledby="crash" className="min-w-0">
                 <div className="flex items-center gap-4">
                   <Eyebrow as="h2" id="crash" className="shrink-0">
                     Crash courses
@@ -193,29 +219,8 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
                   </ul>
                 )}
               </section>
-            </div>
 
-            {/* ── Sidebar ─────────────────────────────────────────────── */}
-            <aside className="space-y-6">
-              <section aria-labelledby="req" className="rounded-2xl border bg-card p-6">
-                <h2 id="req" className="text-lg font-extrabold tracking-[-0.02em] text-heading">
-                  Requirements
-                </h2>
-                {hasRequirements ? (
-                  <div className="mt-4 space-y-5">
-                    <RelationGroup label="Prerequisites" items={course.prerequisites} />
-                    {course.prereq_note && (
-                      <p className="-mt-2 text-sm text-muted-foreground">{course.prereq_note}</p>
-                    )}
-                    <RelationGroup label="Co-requisites" items={course.corequisites} />
-                    <RelationGroup label="Mutually exclusive with" items={course.exclusives} />
-                  </div>
-                ) : (
-                  <p className="mt-2 text-sm text-muted-foreground">No prerequisites listed.</p>
-                )}
-              </section>
-
-              <section className="relative overflow-hidden rounded-2xl bg-banner bg-eng-grid p-6 text-banner-foreground">
+              <section className="relative overflow-hidden rounded-2xl bg-banner bg-eng-grid p-6 text-banner-foreground lg:mt-[42px]">
                 <h2 className="text-lg font-extrabold text-white">Practise with past papers</h2>
                 <p className="mt-1.5 text-[15px] text-banner-muted">
                   {course.paper_count
@@ -232,7 +237,7 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
                   Open past year papers <ArrowRight className="size-4" />
                 </Link>
               </section>
-            </aside>
+            </div>
           </div>
         ) : null}
       </Container>
@@ -240,24 +245,15 @@ export default function CourseSummaryPage({ params }: { params: Promise<{ code: 
   );
 }
 
-function Chip({ children, strong }: { children: React.ReactNode; strong?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "rounded-full px-3 py-1 text-sm font-semibold",
-        strong ? "bg-primary text-primary-foreground" : "border border-input bg-background text-heading",
-      )}
-    >
-      {children}
-    </span>
-  );
+function Chip({ children }: { children: React.ReactNode }) {
+  return <span className="rounded-full border border-input bg-background px-3 py-1 text-sm font-semibold text-heading">{children}</span>;
 }
 
-function RelationGroup({ label, items }: { label: string; items: CourseRelation[] }) {
-  if (!items.length) return null;
+function RelationGroup({ label, items, empty }: { label: string; items: CourseRelation[]; empty: string }) {
   return (
     <div>
       <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-link">{label}</h3>
+      {items.length === 0 && <p className="mt-1.5 text-sm text-muted-foreground">{empty}</p>}
       <ul className="mt-2 space-y-1.5">
         {items.map((r) => (
           <li key={r.code}>

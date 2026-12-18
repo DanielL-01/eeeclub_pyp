@@ -62,7 +62,8 @@ class CourseOut(BaseModel):
     title: str
     paper_count: int = 0
     au: float | None = None
-    has_summary: bool = False         # description or topics filled in
+    has_summary: bool = False         # description filled in
+    pinned: bool = False              # starred by the current user
     crash_course_count: int = 0
 
     class Config:
@@ -339,6 +340,8 @@ class CourseDetailOut(BaseModel):
     prerequisites: list[RelationOut]
     corequisites: list[RelationOut]
     exclusives: list[RelationOut]
+    required_for: list[RelationOut]    # courses that list this one as a prerequisite
+    pinned: bool = False
     paper_count: int
     crash_courses: list[CrashCourseOut]
 
@@ -381,3 +384,8 @@ class CrashMaterialIn(BaseModel):
     url: str | None = Field(default=None, max_length=2048)   # recording / link
     r2_key: str | None = None                                # pdf
     file_size: int | None = Field(default=None, gt=0)        # pdf
+
+
+class PinOut(BaseModel):
+    code: str
+    pinned: bool

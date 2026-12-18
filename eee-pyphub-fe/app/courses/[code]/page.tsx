@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { Course, Paper } from "@/lib/types";
 import { Breadcrumbs, Container, CourseCode, EmptyState, Eyebrow } from "@/app/components/brand";
 import { Button } from "@/components/ui/button";
+import { PinCourseButton } from "@/app/components/pin-button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const focusRing =
@@ -101,11 +102,14 @@ export default function CoursePage({ params }: { params: Promise<{ code: string 
                 .join(" · ")
             )}
           </p>
-          <Button asChild variant="outline" className="h-11">
-            <Link href={`/course-summary/${encodeURIComponent(code)}`}>
-              Course summary <ArrowRight />
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {course && <PinCourseButton code={course.code} pinned={course.pinned} onChange={(v) => setCourse((c) => c && { ...c, pinned: v })} />}
+            <Button asChild variant="outline" className="h-11">
+              <Link href={`/course-summary/${encodeURIComponent(code)}`}>
+                Course summary <ArrowRight />
+              </Link>
+            </Button>
+          </div>
           </div>
         </Container>
       </header>

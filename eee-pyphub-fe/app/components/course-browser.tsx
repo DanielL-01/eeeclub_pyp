@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Search, Star } from "lucide-react";
 import { api } from "@/lib/api";
 import { SUBMIT_PAPER_URL } from "@/lib/constants";
 import { yearFromCode } from "@/lib/papers";
@@ -11,6 +11,7 @@ import type { Course } from "@/lib/types";
 import { CircuitDivider, CircuitTrace, Container, CourseCode, EmptyState, Eyebrow } from "@/app/components/brand";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PinStar } from "@/app/components/pin-button";
 
 /** Group key for a course: its year of study, or "other" when the code has no digit. */
 type GroupKey = number | "other";
@@ -97,6 +98,13 @@ export function CourseBrowser({
   }, [groups]);
 
   const visible = year === "all" ? groups : groups.filter(([k]) => k === year);
+  const pinned = useMemo(() => (courses ?? []).filter((c) => c.pinned), [courses]);
+  const showPinned = year === "all" && pinned.length > 0;
+
+  function setPin(id: string, value: boolean) {
+    setCourses((list) => list && list.map((c) => (c.id === id ? { ...c, pinned: value } : c)));
+  }
+  const cardProps = { hrefFor, meta, cta, onPin: setPin };
   const loading = courses === null && !error;
 
   return (
@@ -205,62 +213,97 @@ export function CourseBrowser({
                 {emptyBody}
               </EmptyState>
             ) : (
-              visible.map(([key, list]) => (
-                <section key={String(key)} aria-labelledby={`group-${key}`} className="mt-9 first:mt-8">
-                  <div className="flex items-center gap-4">
-                    <Eyebrow as="h2" id={`group-${key}`} className="shrink-0">
-                      {groupLabel(key)}
-                    </Eyebrow>
-                    <CircuitDivider />
-                  </div>
-
-                  {/* Cards (sm+) */}
-                  <ul className="mt-5 hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-                    {list.map((c) => (
-                      <li key={c.id}>
-                        <Link
-                          href={hrefFor(c)}
-                          className={cn(
-                            "group flex h-full flex-col rounded-2xl border bg-card px-[22px] py-5 transition-[border-color,box-shadow,transform] duration-200",
-                            "hover:border-brand hover:shadow-[0_16px_36px_-20px_rgba(77,143,214,0.65)] motion-safe:hover:-translate-y-0.5",
-                            focusRing,
-                          )}
-                        >
-                          <span className="flex items-center justify-between gap-3">
-                            <CourseCode code={c.code} />
-                            <span className="text-right text-[13px] text-muted-foreground">{meta(c)}</span>
-                          </span>
-                          <span className="mt-3 text-[19px] font-bold leading-snug tracking-[-0.01em] text-heading">{c.title}</span>
-                          <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold text-link">
-                            {cta}
-                            <ArrowRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" />
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* List (phones) */}
-                  <ul className="mt-4 divide-y overflow-hidden rounded-2xl border bg-card sm:hidden">
-                    {list.map((c) => (
-                      <li key={c.id}>
-                        <Link href={hrefFor(c)} className={cn("flex min-h-16 items-center gap-3 px-4 py-3 active:bg-accent", focusRing)}>
-                          <CourseCode code={c.code} size="sm" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[15px] font-bold text-heading">{c.title}</span>
-                            <span className="block text-[13px] text-muted-foreground">{meta(c)}</span>
-                          </span>
-                          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))
+              <>
+                {showPinned && (
+                  <section aria-labelledby="group-pinned" className="mt-8">
+                    <div className="flex items-center gap-4">
+                      <Eyebrow as="h2" id="group-pinned" className="shrink-0">
+                        <Star aria-hidden className="-mt-0.5 mr-1.5 inline size-3.5 fill-amber-500 text-amber-500" />
+                        Pinned
+                      </Eyebrow>
+                      <CircuitDivider />
+                    </div>
+                    <CourseGrid list={pinned} {...cardProps} />
+                  </section>
+                )}
+                {visible.map(([key, list]) => (
+                  <section key={String(key)} aria-labelledby={`group-${key}`} className="mt-9 first:mt-8">
+                    <div className="flex items-center gap-4">
+                      <Eyebrow as="h2" id={`group-${key}`} className="shrink-0">
+                        {groupLabel(key)}
+                      </Eyebrow>
+                      <CircuitDivider />
+                    </div>
+                    <CourseGrid list={list} {...cardProps} />
+                  </section>
+                ))}
+              </>
             )}
           </div>
         )}
       </Container>
+    </>
+  );
+}
+
+function CourseGrid({
+  list,
+  hrefFor,
+  meta,
+  cta,
+  onPin,
+}: {
+  list: Course[];
+  hrefFor: (c: Course) => string;
+  meta: (c: Course) => React.ReactNode;
+  cta: string;
+  onPin: (id: string, pinned: boolean) => void;
+}) {
+  return (
+    <>
+      {/* Cards (sm+) */}
+      <ul className="mt-5 hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((c) => (
+          <li key={c.id} className="relative">
+            <Link
+              href={hrefFor(c)}
+              className={cn(
+                "group flex h-full flex-col rounded-2xl border bg-card px-[22px] py-5 transition-[border-color,box-shadow,transform] duration-200",
+                "hover:border-brand hover:shadow-[0_16px_36px_-20px_rgba(77,143,214,0.65)] motion-safe:hover:-translate-y-0.5",
+                focusRing,
+              )}
+            >
+              <span className="flex items-center justify-between gap-3">
+                <CourseCode code={c.code} />
+                <span className="text-right text-[13px] text-muted-foreground">{meta(c)}</span>
+              </span>
+              <span className="mt-3 text-[19px] font-bold leading-snug tracking-[-0.01em] text-heading">{c.title}</span>
+              <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold text-link">
+                {cta}
+                <ArrowRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+            <PinStar code={c.code} pinned={c.pinned} onChange={(v) => onPin(c.id, v)} className="absolute bottom-3 right-3" />
+          </li>
+        ))}
+      </ul>
+
+      {/* List (phones) */}
+      <ul className="mt-4 divide-y overflow-hidden rounded-2xl border bg-card sm:hidden">
+        {list.map((c) => (
+          <li key={c.id} className="flex items-center">
+            <Link href={hrefFor(c)} className={cn("flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-1 active:bg-accent", focusRing)}>
+              <CourseCode code={c.code} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-bold text-heading">{c.title}</span>
+                <span className="block text-[13px] text-muted-foreground">{meta(c)}</span>
+              </span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+            <PinStar code={c.code} pinned={c.pinned} onChange={(v) => onPin(c.id, v)} className="mr-2 size-11" />
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

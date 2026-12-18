@@ -76,7 +76,7 @@ export default function AdminCourseEditorPage({ params }: { params: Promise<{ co
   const code = isNew ? "" : decodeURIComponent(raw).toUpperCase();
   const router = useRouter();
   const { setCount } = useAdminHeader();
-  const ids = { code: useId(), title: useId(), au: useId(), desc: useId(), topics: useId(), assess: useId(), pre: useId(), co: useId(), ex: useId(), note: useId() };
+  const ids = { code: useId(), title: useId(), au: useId(), desc: useId(), assess: useId(), pre: useId(), note: useId() };
 
   const [detail, setDetail] = useState<CourseDetail | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
@@ -281,13 +281,6 @@ export default function AdminCourseEditorPage({ params }: { params: Promise<{ co
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={ids.topics} className={labelCls}>
-              Topics
-            </Label>
-            <TokenInput id={ids.topics} values={form.topics} onChange={(v) => set("topics", v)} placeholder="Type a topic and press Enter" />
-          </div>
-
-          <div className="space-y-2">
             <Label htmlFor={ids.assess} className={labelCls}>
               Assessment
             </Label>
@@ -301,12 +294,11 @@ export default function AdminCourseEditorPage({ params }: { params: Promise<{ co
           </Eyebrow>
           <p className="-mt-2 text-sm text-muted-foreground">
             Type course codes. Ones already on PYP Hub become links for students; others show as plain codes until added.
+            &ldquo;Prerequisite for&rdquo; on the student page fills in automatically from other courses&apos; prerequisites.
           </p>
           {(
             [
               ["prerequisites", "Prerequisites", ids.pre],
-              ["corequisites", "Co-requisites", ids.co],
-              ["exclusives", "Mutually exclusive with", ids.ex],
             ] as const
           ).map(([key, label, id]) => (
             <div key={key} className="space-y-2">

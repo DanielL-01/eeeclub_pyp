@@ -15,6 +15,8 @@ export interface Course {
   au: number | null;
   has_summary: boolean;
   crash_course_count: number;
+  /** Starred by the signed-in user. */
+  pinned: boolean;
 }
 
 export interface Tag {
@@ -150,6 +152,9 @@ export interface CourseDetail {
   prerequisites: CourseRelation[];
   corequisites: CourseRelation[];
   exclusives: CourseRelation[];
+  /** Courses that list this one as a prerequisite. */
+  required_for: CourseRelation[];
+  pinned: boolean;
   paper_count: number;
   crash_courses: CrashCourse[];
 }
