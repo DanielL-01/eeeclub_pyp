@@ -1,0 +1,42 @@
+# Render Blueprint for the PYP Hub API (FastAPI).
+# Render → New → Blueprint → pick this repo. Secrets marked `sync: false`
+# are asked for once in the dashboard and never stored in git.
+services:
+  - type: web
+    name: pyphub-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: eee-pyphub-be
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.2
+      # Secrets (copy from eee-pyphub-be/.env when Render asks)
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_JWT_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      # Comma-separated frontend URL(s) allowed by CORS, e.g. https://pyp.yourdomain.com
+      - key: FRONTEND_ORIGINS
+        sync: false
+      # Non-secret settings (same defaults as app/config.py)
+      - key: ALLOWED_EMAIL_DOMAIN
+        value: e.ntu.edu.sg
+      - key: APP_JWT_TTL
+        value: "2592000"
